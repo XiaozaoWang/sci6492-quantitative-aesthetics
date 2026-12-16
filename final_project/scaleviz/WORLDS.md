@@ -15,6 +15,11 @@ public/worlds/
     cells/cells.json              V8 cells.json + per-tile model fields (below)
     fields/fields.json + *.bin    V8 fields format (galaxy_* from this world's galaxy, river_* shared)
     decisions.json                why every fragment is where it is (click-to-explain)
+    galaxy.jpg                    the chosen galaxy photo (640 px)
+    river/river.jpg               the river this member's river RankNet ranked first (1600 px)
+    river/plink_grid.json         node/link map of that river: P(link) per overlapping window
+    river/plink_overlay.jpg       the same map drawn on the photo (red = link, blue = node)
+    river/top5.jpg                the member's five favourite rivers
 ```
 
 ## index.json
@@ -53,6 +58,17 @@ Extra keys written by e5_assemble.py (additive, safe to ignore):
 (taste rank inside its role), `galaxy.image` (a 640 px copy of the chosen photo, `worlds/<id>/galaxy.jpg`),
 and `summary.pool`, `summary.link_quota`, `summary.families`, `summary.distinct_sources`.
 Member worlds have no `cell_normal.png` (no depth maps for cell_new) -> flat.
+
+### River (member worlds)
+`decisions.river`: `{chosen, image: "river/river.jpg", taste, rank, of, runners_up,
+node_link: {grid: "river/plink_grid.json", overlay, windows, link_share}, top5, reason}`
+and `decisions.models.taste_river` (same keys as taste_galaxy).
+`plink_grid.json`: `{image_w, image_h, win, stride, rows, cols, p_link[rows][cols]}` -
+window (r, c) covers x in [c*stride, c*stride+win), y in [r*stride, r*stride+win)
+of the photo resized to image_w x image_h. p_link >= 0.5 = link (channel),
+< 0.5 = node (island, bend, pool). Use it e.g. to arrange node tiles where the
+river's nodes are and link tiles along its channels.
+The `default` world has no river entry (V8 river_ref.jpg).
 
 `cells[i].tile` is the atlas index used by the renderer, so a clicked sprite's
 tile index looks up its entry directly.

@@ -50,6 +50,8 @@ Open / 打开 `http://localhost:5273/?world=xiaozao` - or `hongyuyue`, `ruyi`, `
 | world files / 世界文件 | `scaleviz/public/worlds/<id>/` (`decisions.json` = every decision / 每个决定) |
 | frontend <-> pipeline contract / 前后端约定 | `scaleviz/WORLDS.md` |
 | source images, tiles (not in git) / 原图和切块（不在 git 里） | `qa_final_data.zip` on the shared drive / 共享网盘（189 MB） |
+| **browse everything / 一页看全部成果** | `npm run dev` in `scaleviz/`, then open `localhost:5273/results.html` - three worlds (click any fragment), galaxy + river choices, every model figure / 三个世界（可点碎片）、星系和河流选择、所有模型图 |
+| river inside each world / 每个世界里的河流 | `scaleviz/public/worlds/<id>/river/` + `decisions.json` → `river` (format in `WORLDS.md`) |
 | **river models / 河流模型** | `pipeline/models/ranknet/taste_<member>_river_<backbone>/` (config.json, weights.pt, `.ranknet.json` card - loads in the course RankNet tools / 可以直接在课程的 RankNet 工具里加载) |
 | **each member's river + node/link map / 每人选中的河流和节点/连接分区** | `pipeline/handoff/river_package/` (README inside / 里面有说明) |
 | river scores for all 48 candidates / 48 张候选河流的口味分 | `pipeline/data/scores/taste_<member>_river.json` |

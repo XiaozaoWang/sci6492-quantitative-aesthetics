@@ -72,7 +72,7 @@ const CSS = `
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const num = (v, d = 2) => (v == null || !Number.isFinite(+v) ? null : (+v).toFixed(d));
+const num = (v, d = 2) => (v == null || !Number.isFinite(+v) ? null : Number.isInteger(+v) ? String(+v) : (+v).toFixed(d));
 const signed = (v, d = 2) => { const s = num(v, d); return s == null ? null : (+v >= 0 ? '+' : '') + s; };
 
 function el(tag, attrs = {}, html = '') {
@@ -196,6 +196,7 @@ export function initUI({ base, world, cascade, onSwitchWorld }) {
       line('node/link', m.classifier, [['cv_auc', 'CV AUC']]),
       line('taste: cells', m.taste_cells, [['val_agreement', 'val agree'], ['self_consistency', 'self-consist.'], ['pairs', 'pairs']]),
       line('taste: galaxy', m.taste_galaxy, [['val_agreement', 'val agree'], ['self_consistency', 'self-consist.'], ['pairs', 'pairs']]),
+      ...(m.taste_river ? [line('taste: river', m.taste_river, [['val_agreement', 'val agree'], ['self_consistency', 'self-consist.'], ['pairs', 'pairs']])] : []),
     ]);
   }
 
@@ -209,6 +210,20 @@ export function initUI({ base, world, cascade, onSwitchWorld }) {
       ['rank', rank],
       ['runners-up', (gx.runners_up || []).length ? gx.runners_up.map(esc).join(', ') : null],
     ]) + (gx.reason ? `<p class="why">${esc(gx.reason)}</p>` : '');
+  }
+
+  function riverHTML() {
+    const rv = D && D.river;
+    if (!rv) return '';
+    const rank = rv.rank != null ? `#${esc(rv.rank)}${rv.of != null ? ' of ' + esc(rv.of) : ''}` : null;
+    const img = rv.image && W.prefix ? `<img src="${esc(W.prefix + rv.image)}" style="width:100%;margin:6px 0;border-radius:4px" alt="chosen river">` : '';
+    return `<h4>river</h4>` + img + dl([
+      ['chosen', esc(rv.chosen)],
+      ['taste', signed(rv.taste)],
+      ['rank', rank],
+      ['node / link', rv.node_link ? `${esc(Math.round(100 * (1 - rv.node_link.link_share)))}% node / ${esc(Math.round(100 * rv.node_link.link_share))}% link windows` : null],
+      ['runners-up', (rv.runners_up || []).length ? rv.runners_up.map(esc).join(', ') : null],
+    ]) + (rv.reason ? `<p class="why">${esc(rv.reason)}</p>` : '');
   }
 
   const placeholderNote = () => (D && D.placeholder
@@ -293,6 +308,7 @@ export function initUI({ base, world, cascade, onSwitchWorld }) {
       placeholderNote() +
       `<h4>models</h4>${modelsHTML(false)}` +
       `<h4>galaxy</h4>${galaxyHTML()}` +
+      riverHTML() +
       '<h4>how to read it</h4><p class="muted">Click any fragment to see why it is there. ' +
       '[v] tints every fragment by the classifier\'s node/link reading. ' +
       'Switch worlds to see the same structure assembled by another member\'s taste.</p>');

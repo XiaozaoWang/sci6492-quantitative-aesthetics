@@ -41,18 +41,57 @@ BLURB = {
 def rel_src(p):
     p = Path(p); return f'{p.parent.name}/{p.name}'
 
+# The V8 extractor stretches the glow with a fixed exponent (d ** 1.45) after
+# normalising to the brightest pixel. A galaxy with a small bright core in a dark
+# frame (Ruyi's galaxy_0491) then puts nearly all its density - and so all the
+# additive points - on the core, which renders as one over-bright blob. Rule, the
+# same for every world: keep V8's exponent 1.45 unless the mean feathered glow
+# would fall below GLOW_TARGET; then lower the exponent (not below 0.35) until it
+# reaches it, so the points spread over the arms instead of piling on the core.
+# 0.15 is about where Xiaozao's and Hongyu's galaxies sit at 1.45 (0.19, 0.16).
+GLOW_TARGET = 0.15
+GLOW_RULE = 'glow exponent lowered from 1.45 only if needed so the mean glow is at least 0.15 (e5_assemble.extract_galaxy_fields)'
+GLOW_PATCH = """
+_dn = d.copy()
+_yy = np.linspace(-1, 1, lum.shape[0])[:, None]; _xx = np.linspace(-1, 1, lum.shape[1])[None, :]
+_fe = np.clip(np.minimum(1 - np.abs(_yy), 1 - np.abs(_xx)) / 0.18, 0, 1) ** 1.5
+if GLOW_TARGET is None:
+    GLOW_GAMMA = 1.45
+else:
+    _lo, _hi = 0.35, 1.45
+    if float((np.power(_dn, _hi) * _fe).mean()) >= GLOW_TARGET: GLOW_GAMMA = _hi
+    else:
+        for _ in range(40):
+            _mid = (_lo + _hi) / 2
+            if float((np.power(_dn, _mid) * _fe).mean()) < GLOW_TARGET: _hi = _mid
+            else: _lo = _mid
+        GLOW_GAMMA = (_lo + _hi) / 2
+GLOW_MEAN = float((np.power(_dn, GLOW_GAMMA) * _fe).mean())
+print(f"glow exponent {GLOW_GAMMA:.3f} mean {GLOW_MEAN:.4f}")
+d = np.power(d, GLOW_GAMMA)
+"""
+
+def glow_target():
+    return GLOW_TARGET
+
 def extract_galaxy_fields(img, out):
     """run tools/extract_fields.py with the galaxy input and the output folder redirected"""
+    g = _run_extract(img, out, glow_target())
+    return g['_log']
+
+def _run_extract(img, out, target):
     src = (SV / 'tools' / 'extract_fields.py').read_text()
+    assert src.count('d = np.power(d, 1.45)') == 1, 'extract_fields.py changed - glow patch point not found'
+    src = src.replace('d = np.power(d, 1.45)', GLOW_PATCH)
     src2 = src.replace('os.path.join(REFS, "galaxy_ref.jpg")', repr(str(img)))
     src2 = re.sub(r'^OUT = .*$', f'OUT = {str(out)!r}', src2, count=1, flags=re.M)
     assert src2.count(repr(str(img))) == 1 and f'OUT = {str(out)!r}' in src2, 'extract_fields.py changed - patch points not found'
     out.mkdir(parents=True, exist_ok=True)
-    g = dict(__file__=str(SV / 'tools' / 'extract_fields.py'), __name__='__main__')
+    g = dict(__file__=str(SV / 'tools' / 'extract_fields.py'), __name__='__main__', GLOW_TARGET=target)
     import contextlib, io
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf): exec(compile(src2, 'extract_fields(patched)', 'exec'), g)
-    return buf.getvalue()
+    g['_log'] = buf.getvalue(); return g
 
 def main():
     res_c = json.load(open(FINAL / 'report' / 'classifier' / 'results.json')); res_r = json.load(open(FINAL / 'report' / 'ranknet' / 'results.json'))
@@ -122,7 +161,7 @@ def main():
                                                test_auc=clf['cv']['test_auc'], test_within_scale_auc=clf['cv']['test_within_scale_auc'],
                                                note='trained on 474 images labelled node / link by Xiaozao across cell, river and galaxy; role = link if P(link) >= 0.5'),
                                taste_cells=card(rr, 'cells'), taste_galaxy=card(rg, 'galaxy')),
-                   galaxy=dict(chosen=gnames[gi], image='galaxy.jpg', taste=round(float(gt[gi]), 4), rank=1, of=len(gnames),
+                   galaxy=dict(chosen=gnames[gi], image='galaxy.jpg', glow_rule=GLOW_RULE, taste=round(float(gt[gi]), 4), rank=1, of=len(gnames),
                                runners_up=[gnames[j] for j in go[1:4]],
                                reason=f'Ranked first of {len(gnames)} galaxy candidates by {how}; its light becomes the star field.'),
                    cells=cells,
@@ -142,6 +181,9 @@ def main():
     ms = list(R.MEMBERS); ov = {f'{a}~{b}': len(sets[a] & sets[b]) for i, a in enumerate(ms) for b in ms[i + 1:]}
     json.dump(dict(worlds=log, overlap_tiles=ov), open(FINAL / 'report' / 'e5_assembly.json', 'w'), indent=1); print('overlap', ov)
     sheet(ms)
+    # river (e6_river.py): keep each member's river in the rebuilt worlds
+    if (FINAL / 'handoff' / 'river_package' / 'rivers.json').exists():
+        import e6_river; e6_river.add_to_worlds()
 
 def sheet(ms, t=40):
     im = Image.new('RGB', (len(ms) * (COLS * t + 20) + 20 + len(ms) * 0, ROWS * t + 260), (5, 6, 10))

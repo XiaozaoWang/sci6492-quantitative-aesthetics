@@ -112,5 +112,36 @@ How the models were made: final_project/pipeline/report/LOG.md
 (rankings: 48 river candidates, 120-156 pairs per member, rank_river.html).
 """)
 
+
+
+# ---------------------------------------------------------------------------
+# put each member's river into their world folder (scaleviz/public/worlds/<m>/river/)
+# and record it in decisions.json; called by main() and by e5_assemble.py, so a
+# rebuild of the worlds keeps the river.
+SV_WORLDS = Path('/Users/wxz/code/course/qa/sci6492-quantitative-aesthetics/final_project/scaleviz/public/worlds')
+
+def add_to_worlds():
+    import shutil
+    S = json.load(open(OUT / 'rivers.json'))
+    for m, label in R.MEMBERS.items():
+        s = S[m]; src = OUT / m; dst = SV_WORLDS / m / 'river'
+        if not (SV_WORLDS / m / 'decisions.json').exists(): continue
+        dst.mkdir(parents=True, exist_ok=True)
+        im = Image.open(src / 'river.jpg'); im.thumbnail((1600, 1600)); im.save(dst / 'river.jpg', quality=88)
+        for f in ['plink_grid.json', 'plink_overlay.jpg', 'top5.jpg']: shutil.copy(src / f, dst / f)
+        dec = json.load(open(SV_WORLDS / m / 'decisions.json'))
+        mo = s['model']; v = mo['variant']
+        dec['models']['taste_river'] = dict(name=f'taste_{m}_river_{v}', backbone={'ensemble': 'CLIP ViT-L/14 + DINOv2 ViT-L/14 (mean of z-scores)', 'clip_l14_dc': 'CLIP ViT-L/14 datacomp', 'dinov2_l14': 'DINOv2 ViT-L/14'}[v],
+                                            val_agreement=mo['cv_agreement'], self_consistency=mo['self_consistency'], ceiling=mo['ceiling'], pairs=mo['pairs'], learnable=True, note='')
+        nl = s['node_link_grid']
+        dec['river'] = dict(chosen=s['chosen'], image='river/river.jpg', taste=s['taste'], rank=1, of=len(s['ranking']), runners_up=s['runners_up'],
+                            node_link=dict(grid='river/plink_grid.json', overlay='river/plink_overlay.jpg', windows=nl['windows'], link_share=round(nl['link_share'], 4)),
+                            top5='river/top5.jpg',
+                            reason=f"Ranked first of {len(s['ranking'])} river candidates by {label}'s river taste model; "
+                                   f"the classifier reads {round(100 * (1 - nl['link_share']))}% of its windows as nodes (islands, bends, pools) and the rest as links (channels).")
+        json.dump(dec, open(SV_WORLDS / m / 'decisions.json', 'w'), indent=1)
+        print('  river ->', dst)
+
+
 if __name__ == '__main__':
-    main()
+    main(); add_to_worlds()

@@ -31,11 +31,22 @@
    "pairs": 129,
    "learnable": false,
    "note": "Bradley-Terry fit of the member's own answers (RankNet could not learn this taste)"
+  },
+  "taste_river": {
+   "name": "taste_ruyi_river_ensemble",
+   "backbone": "CLIP ViT-L/14 + DINOv2 ViT-L/14 (mean of z-scores)",
+   "val_agreement": 0.8755217391304347,
+   "self_consistency": 0.9166666666666666,
+   "ceiling": 0.9564354645876384,
+   "pairs": 120,
+   "learnable": true,
+   "note": ""
   }
  },
  "galaxy": {
   "chosen": "galaxy_0491.jpg",
   "image": "galaxy.jpg",
+  "glow_rule": "glow exponent lowered from 1.45 only if needed so the mean glow is at least 0.15 (e5_assemble.extract_galaxy_fields)",
   "taste": 1.8463,
   "rank": 1,
   "of": 48,
@@ -2076,5 +2087,26 @@
   },
   "mean_taste_rank": 91.85416666666667,
   "distinct_sources": 136
+ },
+ "river": {
+  "chosen": "river_0081.jpg",
+  "image": "river/river.jpg",
+  "taste": 1.624,
+  "rank": 1,
+  "of": 48,
+  "runners_up": [
+   "river_0247.jpg",
+   "river_0002.jpg",
+   "river_0240.jpg",
+   "river_0097.jpg"
+  ],
+  "node_link": {
+   "grid": "river/plink_grid.json",
+   "overlay": "river/plink_overlay.jpg",
+   "windows": 220,
+   "link_share": 0.8636
+  },
+  "top5": "river/top5.jpg",
+  "reason": "Ranked first of 48 river candidates by Ruyi's river taste model; the classifier reads 14% of its windows as nodes (islands, bends, pools) and the rest as links (channels)."
  }
 }

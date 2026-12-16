@@ -305,3 +305,18 @@ the galaxy.
 - Not yet in the frontend worlds: how the river reference enters the zoom is
   being decided with the visualization (V8 extract_fields expects a single
   channel on a plain ground; these are aerial photos).
+
+## Frontend update (2026-12-16)
+- Each member's river is now part of their world: `worlds/<m>/river/` (photo,
+  node/link grid, overlay, top 5) and `decisions.river` + `models.taste_river`
+  (`e6_river.add_to_worlds`, also called by e5 so a rebuild keeps it). WORLDS.md documents it.
+- Ruyi's galaxy (galaxy_0491: small core in a tall dark frame) rendered as one
+  white blob because the points are sampled from the glow and nearly all landed
+  on the core. Rule for every world (e5 `extract_galaxy_fields`): keep V8's glow
+  exponent 1.45 unless the mean glow falls below 0.15, then lower it until it
+  reaches 0.15. Only Ruyi's changes (Xiaozao 0.19, Hongyu 0.16 at 1.45); arms
+  and tidal tails now show. Cell selections unchanged.
+- About panel: integers no longer print as "456.00"; river model and river
+  decision shown.
+- `public/results.html`: one page with the three worlds (clickable fragments),
+  galaxy and river choices, all taste and classifier figures.
