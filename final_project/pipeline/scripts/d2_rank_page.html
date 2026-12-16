@@ -18,7 +18,7 @@ button{font:inherit;padding:8px 14px;margin:4px 6px 4px 0;background:#1c2738;col
 <p>Your name (letters only, e.g. hongyu / ruyi) / 你的名字：<input id=name placeholder="hongyu"></p>
 <div id=tasks></div>
 <p><button id=dl>Download results / 下载结果</button> <span id=dlmsg></span></p>
-<p style="opacity:.7">Your answers are kept in this browser, so you can close the page and continue later in the same browser. When you have finished both parts, press Download results and send the file to Xiaozao.<br>答案会自动保存在这个浏览器里，可以随时关掉再打开继续（要用同一个浏览器）。两部分都做完后点"下载结果"，把下载的文件发给 Xiaozao。</p>
+<p style="opacity:.7">Your answers are kept in this browser, so you can close the page and continue later in the same browser. When you have finished every part listed above, press Download results and send the file to Xiaozao.<br>答案会自动保存在这个浏览器里，可以随时关掉再打开继续（要用同一个浏览器）。上面列出的每一部分都做完后点"下载结果"，把下载的文件发给 Xiaozao。</p>
 </div>
 <div id=rank>
 <div id=top><button id=back>Home / 返回</button><span id=q></span><div id=bar><div id=fill></div></div><span id=cnt></span></div>
@@ -74,6 +74,6 @@ $('dl').onclick=()=>{if(!user()){alert('Please type your name first / 请先填�
   for(const q of x.Q){if(q.v===null)continue;if(q.rep<0)pairs.push([q.a,q.b,q.v]);
    else{const p=x.Q[q.rep];if(p.v===null)continue;repeats.push([p.a,p.b,p.v,q.a===p.a?q.v:-q.v]);}}
   out.sets[s]={schema:'diffdraw.taste.samples/1',question:T.question,created:x.created,updated:now,images:T.names,pairs,repeats};}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download=`ranking_${user()}.json`;a.click();
- $('dlmsg').textContent=`saved ranking_${user()}.json - send it to Xiaozao / 把这个文件发给 Xiaozao`;};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));const fn=`ranking_${user()}${Object.keys(SETS).join()==='cells,galaxy'?'':'_'+Object.keys(SETS).join('_')}.json`;a.download=fn;a.click();
+ $('dlmsg').textContent=`saved ${fn} - send it to Xiaozao / 把这个文件发给 Xiaozao`;};
 home();</script>

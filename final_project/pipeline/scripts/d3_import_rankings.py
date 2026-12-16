@@ -9,7 +9,8 @@ An existing file for the same person and set is kept as .bak before being replac
 import json, shutil
 from pathlib import Path
 
-R = Path(__file__).resolve().parents[1] / 'data' / 'rankings'; INBOX = R / 'inbox'
+import sys
+R = Path(__file__).resolve().parents[1] / 'data' / 'rankings'; INBOX = R / (sys.argv[1] if len(sys.argv) > 1 else 'inbox')
 INBOX.mkdir(parents=True, exist_ok=True)
 files = sorted(INBOX.glob('*.json'))
 if not files: print(f'no files in {INBOX}')
@@ -17,8 +18,8 @@ for f in files:
     d = json.loads(f.read_text()); user = d['user']
     for s, x in d['sets'].items():
         if not x['pairs']: print(f'{user} {s}: empty, skipped'); continue
-        pool = {'cells': [c['id'] for c in json.loads((R.parent / 'pool' / 'rank_cells120.json').read_text())],
-                'galaxy': [g['id'] for g in json.loads((R.parent / 'pool' / 'galaxy_pool.json').read_text())]}[s]
+        pool = ([c['id'] for c in json.loads((R.parent / 'pool' / 'rank_cells120.json').read_text())] if s == 'cells'
+                else [g['id'] for g in json.loads((R.parent / 'pool' / f'{s}_pool.json').read_text())])   # galaxy / river
         if x['images'] != pool: print(f'{user} {s}: image list differs from the current pool (old page?) - NOT imported'); continue
         # never overwrite data that came from another tool (e.g. the 5281 server): offline results get their own file;
         # all ranking_<user>*.json files of one person are merged at training time

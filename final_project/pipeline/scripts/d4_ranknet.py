@@ -45,6 +45,10 @@ MEMBERS = {'xiaozao': 'Xiaozao', 'hongyuyue': 'Hongyu', 'ruyi': 'Ruyi'}
 BACKBONES = {'clip_l14_dc': 'clip~ViT-L-14~datacomp_xl_s13b_b90k', 'dinov2_l14': 'dino~dinov2_vitl14'}
 EPOCHS, LR, WD, BS, HID, DROP, VAL = 200, 1e-3, 1e-3, 64, 128, 0.3, 0.15
 
+def SETS():
+    """cells and galaxy always; river once anybody's river rankings have been imported (d3)"""
+    return ['cells', 'galaxy'] + (['river'] if glob.glob(str(D / 'rankings' / 'river' / 'ranking_*.json')) else [])
+
 def pool(set_):
     """the images the RankNet scores: every cell tile (incl. link tiles if present) / every galaxy candidate"""
     if set_ == 'cells':
@@ -54,7 +58,7 @@ def pool(set_):
         if lt.exists():
             for t in json.load(open(lt)): names.append(t['id']); paths.append(str(D / 'pool' / 'link_tiles' / t['id']))
     else:
-        g = json.load(open(D / 'pool' / 'galaxy_pool.json')); names = [x['id'] for x in g]; paths = [x['path'] for x in g]
+        g = json.load(open(D / 'pool' / f'{set_}_pool.json')); names = [x['id'] for x in g]; paths = [x['path'] for x in g]   # galaxy / river
     return names, paths
 
 def load_rankings(member, set_, names):
@@ -158,7 +162,7 @@ def save_course_format(h, b, member, set_, files, n_pairs, cons, hist, best_ep, 
 
 def main():
     R = {}; final = {}
-    for set_ in ['cells', 'galaxy']:
+    for set_ in SETS():
         names, paths = pool(set_)
         Xs = {b: F.embed(b, paths)[:, 0] for b in BACKBONES}
         R[set_] = {}
@@ -219,7 +223,7 @@ def main():
         h = Head(int(card['embed_dim']))
         h.load_state_dict({k: torch.tensor(model_card.decode_array(v)[1], dtype=torch.float32).reshape(model_card.decode_array(v)[0]) for k, v in card['weights'].items()}); h.eval()
         d7[mname] = {}
-        for set_ in ['cells', 'galaxy']:
+        for set_ in SETS():
             names, paths = pool(set_); X = np.concatenate([F.embed(b, paths)[:, 0] for b in bks], 1)
             s = scores(h, X); P, _, _, _ = load_rankings('ruyi', set_, names)
             d7[mname][set_] = dict(agreement_with_ruyi_answers_here=agreement(s, P),
@@ -237,8 +241,8 @@ def extremes(paths, s, out, title, n=12, t=110):
     im.save(out, quality=88)
 
 def summary_plot(R):
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4))
-    for a, set_ in zip(ax, ['cells', 'galaxy']):
+    sets = [x for x in SETS() if x in R]; fig, ax = plt.subplots(1, len(sets), figsize=(6 * len(sets), 4)); ax = np.atleast_1d(ax)
+    for a, set_ in zip(ax, sets):
         ms = list(MEMBERS); x = np.arange(len(ms)); w = .2
         for k, (v, col) in enumerate([('clip_l14_dc', '#2b7bd9'), ('dinov2_l14', '#d9822b'), ('ensemble', '#3aa655')]):
             a.bar(x + (k - 1) * w, [R[set_][m]['cv'][v]['mean'] for m in ms], w, yerr=[R[set_][m]['cv'][v]['sd'] for m in ms], color=col, label=v, capsize=3)

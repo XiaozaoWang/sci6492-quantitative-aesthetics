@@ -261,3 +261,47 @@ sheet `report/figs/e5_worlds.jpg`.
   normalises to the image maximum; a tall dark frame concentrates it); the
   about panel prints "pairs 456.00" (frontend number format); no normal maps
   for the new tiles.
+
+## River RankNet - ranking tool (team decision 2026-12-16)
+The team decided to add a river taste model, so each member's river RankNet
+can choose that world's river reference the way the galaxy RankNet chooses
+the galaxy.
+- `d8_river_pool.py`: 48 candidates (same size as the galaxy pool) from the
+  456 non-excluded river images: CLIP B/32 k-means, K = 48, the most typical
+  image of each cluster (cluster sizes 2-23). Sheet `report/figs/d8_river_pool.jpg`:
+  meanders, braided channels, deltas, marsh networks, canyons, snow, night.
+- `d2_build_offline_rank.py river` -> `tools/rank_river.html` (4.9 MB, works
+  offline by double-click): question "Which river do you like more?", target
+  120 pairs, same page and controls as the first round; downloads
+  `ranking_<name>_river.json` so it cannot be confused with round 1.
+- `d3_import_rankings.py` accepts the river set; `d4_ranknet.py` trains river
+  automatically once any river ranking is imported (`SETS()`); CLIP-L and
+  DINOv2-L embeddings of the 48 are already cached.
+- Tested in the browser: answering, keys A/B/S, progress, export (course
+  schema), and the importer on a throwaway copy. Test answers deleted.
+- Not done yet: e5_assemble does not yet use a river choice - the river field
+  needs a river photo it can extract (extract_fields expects one channel on a
+  plain ground); to be decided once rankings arrive.
+
+## River RankNets and each member's river (2026-12-16)
+- Rankings (rank_river.html): Xiaozao 120 pairs (repeats 9/12), Hongyu 156
+  (8/12), Ruyi 120 (11/12). The page's name box was typed "xiaozao2"/"ruyi2"
+  (so round-1 answers in the same browser stayed apart); mapped to member ids
+  on import (originals kept in data/rankings/raw_river/).
+- `d4_ranknet.py` (now with river): CV agreement Xiaozao 0.82 (ensemble),
+  Hongyu 0.85 (DINOv2-L), Ruyi 0.88 (ensemble); ceilings 0.85 / 0.79 / 0.96.
+  Retraining reproduced the cell and galaxy scores exactly (max difference 0),
+  so the worlds are unchanged; CV means moved in the third decimal (thread
+  non-determinism in CV only).
+- River tastes split two against one: Xiaozao~Hongyu rho +0.86, both vs Ruyi
+  -0.86 / -0.80; cross-prediction onto Ruyi 0.14-0.23 (below chance = the
+  opposite taste). Xiaozao and Hongyu prefer branching deltas, braided and
+  marsh networks; Ruyi prefers single meandering channels through forest.
+- `e6_river.py`: top river per member - Xiaozao river_0290 (tidal marsh
+  network), Hongyu river_0269 (braided river with islands), Ruyi river_0081
+  (single forest meander). Node/link map of each (C7 window method, 1/6 short
+  side): link share 96% / 61% / 86% - Hongyu's braided river has the most
+  node windows (islands, bars). Package: `handoff/river_package/` (+ .zip).
+- Not yet in the frontend worlds: how the river reference enters the zoom is
+  being decided with the visualization (V8 extract_fields expects a single
+  channel on a plain ground; these are aerial photos).
